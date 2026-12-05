@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { waLink } from '@/lib/site';
 
 const field =
   'w-full px-4 py-3 rounded-lg border border-surface-line bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm';
@@ -12,9 +13,19 @@ export default function QuoteForm({ model }: { model: string }) {
     e.preventDefault();
     const form = e.currentTarget;
     const f = new FormData(form);
+    // Open WhatsApp first, inside the click, so pop-up blockers allow it.
+    // The customer still has to press Send there; the email lead below is the backup.
+    window.open(
+      waLink(
+        `Hello Rapid Corp, please share your best price.\nProduct: ${model}\nQuantity: ${f.get('quantity')}\nName: ${f.get('name')}\nPage: ${window.location.href.split('#')[0]}`,
+      ),
+      '_blank',
+      'noopener',
+    );
     setStatus('loading');
     try {
       const res = await fetch('/api/contact', {
+        keepalive: true,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -51,11 +62,20 @@ export default function QuoteForm({ model }: { model: string }) {
         disabled={status === 'loading'}
         className="w-full px-6 py-3.5 rounded-lg bg-primary text-white font-semibold text-sm hover:bg-primary-dark transition-colors disabled:opacity-50"
       >
-        {status === 'loading' ? 'Sending...' : 'Get Price'}
+        {status === 'loading' ? 'Sending...' : 'Get Price on WhatsApp'}
       </button>
+      <p className="text-xs text-muted">Opens WhatsApp with your request ready to send. We also get your details by email.</p>
       <p role="status" className="text-sm">
-        {status === 'success' && <span className="text-green-700">Thank you. We will contact you with a price.</span>}
-        {status === 'error' && <span className="text-red-700">Could not send. Please call +91 98285 19299.</span>}
+        {status === 'success' && (
+          <span className="text-green-700">
+            Thank you. We will contact you with a price. In WhatsApp, press Send to reach us faster.
+          </span>
+        )}
+        {status === 'error' && (
+          <span className="text-red-700">
+            Could not send the form. Press Send in WhatsApp, or call +91 98285 19299.
+          </span>
+        )}
       </p>
     </form>
   );

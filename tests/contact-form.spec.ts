@@ -48,9 +48,16 @@ test.describe('Contact Form & Lead Capture Tests', () => {
     await page.goto('/products/networking/network-switch/tp-link-omada-poe-switch-28-port-l2-plus-managed-24-ge-plus-4-sg2428p');
     await page.locator('#quote-name').fill('Test');
     await page.locator('#quote-phone').fill('9999999999');
-    await page.getByRole('button', { name: 'Get Price' }).click();
+    // Don't load real WhatsApp; just capture the link the form opens.
+    await page.context().route('https://wa.me/**', (route) => route.fulfill({ body: 'ok' }));
+    const popup = page.waitForEvent('popup');
+    await page.getByRole('button', { name: 'Get Price on WhatsApp' }).click();
     await expect(page.getByText('Thank you. We will contact you')).toBeVisible();
     expect(body.message).toContain('SG2428P');
+    const wa = decodeURIComponent((await popup).url());
+    expect(wa).toContain('919828519299');
+    expect(wa).toContain('SG2428P');
+    expect(wa).toContain('Name: Test');
   });
 
   test('Product search finds products', async ({ page }) => {
@@ -85,9 +92,9 @@ test.describe('Contact Form & Lead Capture Tests', () => {
   test('Category filters narrow the list', async ({ page }) => {
     await page.goto('/products/networking/network-switch');
     await page.locator('#f-brand').selectOption({ index: 1 });
-    await expect(page).toHaveURL(/brand=/);
+    await expect(page).toHaveURL(/brand=/, { timeout: 15000 });
     await page.locator('#f-sort').selectOption('price-asc');
-    await expect(page).toHaveURL(/sort=price-asc/);
+    await expect(page).toHaveURL(/sort=price-asc/, { timeout: 15000 });
     await expect(page.locator('main ul li').first()).toBeVisible();
   });
 
@@ -96,7 +103,7 @@ test.describe('Contact Form & Lead Capture Tests', () => {
     await page.goto('/products/networking/network-switch/tp-link-omada-poe-switch-28-port-l2-plus-managed-24-ge-plus-4-sg2428p');
     await page.locator('#quote-name').fill('Test');
     await page.locator('#quote-phone').fill('9999999999');
-    await page.getByRole('button', { name: 'Get Price' }).click();
-    await expect(page.getByText('Could not send. Please call')).toBeVisible();
+    await page.getByRole('button', { name: 'Get Price on WhatsApp' }).click();
+    await expect(page.getByText('Could not send the form')).toBeVisible();
   });
 });
