@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Responsive Layout & Visual Integrity Tests', () => {
-  const pagesToTest = ['/', '/about', '/services', '/services/cctv-surveillance', '/products', '/products/fortigate-60f', '/services/firewall-security', '/services/wifi-solutions', '/services/biometric-attendance', '/contact'];
+  const pagesToTest = ['/', '/about', '/services', '/services/cctv-surveillance', '/products', '/products/security', '/products/networking/network-switch', '/products/networking/network-switch/tp-link-omada-poe-switch-28-port-l2-plus-managed-24-ge-plus-4-sg2428p', '/services/firewall-security', '/services/wifi-solutions', '/services/biometric-attendance', '/contact'];
 
   for (const p of pagesToTest) {
     test(`Verify no horizontal scroll overflow on ${p}`, async ({ page }) => {
@@ -13,10 +13,8 @@ test.describe('Responsive Layout & Visual Integrity Tests', () => {
       });
       expect(isOverflowing).toBe(false);
 
-      // Verify WhatsApp floating button is always present
-      const whatsappBtn = page.locator('a[aria-label*="WhatsApp"]');
-      await expect(whatsappBtn).toBeVisible();
-      await expect(whatsappBtn).toHaveAttribute('href', /wa\.me\/919828519299/);
+      // A WhatsApp link is always reachable (floating button, or the product page action bar)
+      await expect(page.locator('a[href*="wa.me/919828519299"]:visible').first()).toBeVisible();
     });
   }
 

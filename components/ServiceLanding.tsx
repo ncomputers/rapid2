@@ -5,7 +5,6 @@ import JsonLd from '@/components/seo/JsonLd';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import ProductGrid from '@/components/ProductGrid';
 import RelatedServices from '@/components/RelatedServices';
-import type { ProductCategory } from '@/lib/products';
 import { SITE_URL } from '@/lib/site';
 
 interface ServiceLandingProps {
@@ -17,7 +16,7 @@ interface ServiceLandingProps {
   featuresTitle: string;
   features: { title: string; desc: string }[];
   productsTitle: string;
-  category: ProductCategory;
+  categories: string[];
   guideTitle: string;
   guide: { title: string; desc: string }[];
   faqs: { q: string; a: string }[];
@@ -105,7 +104,7 @@ export default function ServiceLanding(p: ServiceLandingProps) {
       <section id="products" className="py-16 bg-surface-soft border-b border-surface-line scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-ink mb-10">{p.productsTitle}</h2>
-          <ProductGrid category={p.category} />
+          <ProductGrid categories={p.categories} />
         </div>
       </section>
 

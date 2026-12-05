@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
-import { getCatalog } from '@/lib/catalog';
-import { categories } from '@/lib/products';
+import { getCatalog, productPath } from '@/lib/catalog';
+import { SECTIONS } from '@/lib/sections';
 import { SITE_URL } from '@/lib/site';
 
 export const revalidate = 3600;
@@ -101,14 +101,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly' as const,
       priority: 0.8,
     },
-    ...categories.map((c) => ({
-      url: `${baseUrl}/products/category/${c.id}`,
+    ...SECTIONS.map((s) => ({
+      url: `${baseUrl}/products/${s.id}`,
+      lastModified,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    })),
+    ...[...new Set(catalog.map((p) => `/products/${p.section}/${p.category}`))].map((path) => ({
+      url: `${baseUrl}${path}`,
       lastModified,
       changeFrequency: 'weekly' as const,
       priority: 0.7,
     })),
     ...catalog.map((p) => ({
-      url: `${baseUrl}/products/${p.slug}`,
+      url: `${baseUrl}${productPath(p)}`,
       lastModified,
       changeFrequency: 'monthly' as const,
       priority: 0.6,

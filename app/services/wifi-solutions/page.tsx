@@ -48,7 +48,7 @@ export default function Page() {
   }
 ]}
       productsTitle={"Access Points: Ask for Price"}
-      category={"wifi"}
+      categories={["wifi-access-points", "networking"]}
       guideTitle={"Why WiFi Is Slow and How to Fix It"}
       guide={[
   {

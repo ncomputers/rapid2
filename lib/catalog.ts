@@ -1,7 +1,7 @@
-import { products, productSlug, type ProductCategory } from '@/lib/products';
+import { categoryRank, sectionFor } from '@/lib/sections';
 
-// Live products come from the Rapid IT World Supabase table (read with the public anon key,
-// so only rows its RLS policies expose). Hand-listed products fill the categories it lacks.
+// Products come from the Rapid IT World Supabase `products` table, read with the public anon key
+// (only rows its RLS policies expose). Cached and refreshed hourly.
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const REVALIDATE = 3600;
@@ -10,11 +10,14 @@ export interface Item {
   slug: string;
   title: string;
   brand: string;
-  group: ProductCategory;
-  dbCategory: string | null;
+  section: string;
+  category: string;
+  price: number | null;
+  mrp: number | null;
   specs: string | null;
   image: string | null;
   refurbished: boolean;
+  created: string;
 }
 
 export interface ItemDetail extends Item {
@@ -22,42 +25,19 @@ export interface ItemDetail extends Item {
   images: string[];
   condition: [string, string][];
   warrantyMonths: number | null;
-  partNumber: string | null;
   specRows: [string, string][];
 }
 
-const GROUP: Record<string, ProductCategory> = {
-  'cctv-camera': 'cctv',
-  cctv: 'cctv',
-  'security-systems': 'cctv',
-  biometric: 'biometric',
-  'network-switch': 'switching',
-  networking: 'switching',
-  'network-accessories': 'switching',
-  'lan-cable': 'switching',
-  storage: 'server',
-  ups: 'power',
-  printer: 'printer',
-  'printer-ink': 'printer',
-  'printer-spare-parts': 'printer',
-  barcode: 'printer',
-  software: 'software',
-  projector: 'conferencing',
-  webcam: 'conferencing',
-  headphones: 'conferencing',
-  speaker: 'conferencing',
-  telephone: 'conferencing',
-  laptop: 'hardware',
-  'new-laptop': 'hardware',
-  desktop: 'hardware',
-  'new-desktop': 'hardware',
-  monitor: 'hardware',
-};
+export const productPath = (p: Pick<Item, 'section' | 'category' | 'slug'>) =>
+  `/products/${p.section}/${p.category}/${p.slug}`;
 
-function groupOf(category: string, title: string): ProductCategory {
+export const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
+
+// Firewalls and access points are filed under broader database categories; give them their own.
+function categoryOf(category: string, title: string) {
   if (/firewall/i.test(title)) return 'firewall';
-  if (/access point|\beap\s?\d|\bap-?\d{3}/i.test(title)) return 'wifi';
-  return GROUP[category] ?? 'accessories';
+  if (/access point|\beap\s?\d|\bap-?\d{3}/i.test(title)) return 'wifi-access-points';
+  return category;
 }
 
 type Row = {
@@ -65,9 +45,12 @@ type Row = {
   title: string;
   brand: string | null;
   category: string;
+  price: number | null;
+  mrp: number | null;
   key_specs: string | null;
   img: string | null;
   condition_report: Record<string, string> | null;
+  created_at: string;
 };
 
 async function get<T>(query: string): Promise<T> {
@@ -80,47 +63,35 @@ async function get<T>(query: string): Promise<T> {
   return res.json();
 }
 
-const LIST_COLS = 'slug,title,brand,category,key_specs,img:images->0->>url,condition_report';
+const LIST_COLS = 'slug,title,brand,category,price,mrp,key_specs,img:images->0->>url,condition_report,created_at';
 
-const fromRow = (r: Row): Item => ({
-  slug: r.slug,
-  title: r.title,
-  brand: r.brand ?? '',
-  group: groupOf(r.category, r.title),
-  dbCategory: r.category,
-  specs: r.key_specs,
-  image: r.img,
-  refurbished: !!r.condition_report && Object.keys(r.condition_report).length > 0,
-});
-
-const staticItems: Item[] = products.map((p) => ({
-  slug: productSlug(p.model),
-  title: p.model,
-  brand: p.brand,
-  group: p.category,
-  dbCategory: null,
-  specs: p.desc,
-  image: null,
-  refurbished: false,
-}));
+function fromRow(r: Row): Item {
+  const category = categoryOf(r.category, r.title);
+  return {
+    slug: r.slug,
+    title: r.title,
+    brand: r.brand ?? '',
+    section: sectionFor(category),
+    category,
+    price: r.price && r.price > 0 ? r.price : null,
+    mrp: r.mrp && r.price && r.mrp > r.price ? r.mrp : null,
+    specs: r.key_specs,
+    image: r.img,
+    refurbished: !!r.condition_report && Object.keys(r.condition_report).length > 0,
+    created: r.created_at,
+  };
+}
 
 export async function getCatalog(): Promise<Item[]> {
   const rows: Row[] = [];
   for (let offset = 0; ; offset += 1000) {
-    const page = await get<Row[]>(
-      `select=${LIST_COLS}&status=eq.live&order=slug&offset=${offset}&limit=1000`,
-    );
+    const page = await get<Row[]>(`select=${LIST_COLS}&status=eq.live&order=slug&offset=${offset}&limit=1000`);
     rows.push(...page);
     if (page.length < 1000) break;
   }
   // Fail the build rather than publish an empty catalogue.
   if (!rows.length) throw new Error('Supabase returned no live products');
-  // Core categories first (the order of GROUP), then accessories; slug order within each.
-  const rank = Object.keys(GROUP);
-  const pos = (c: string | null) => (c && rank.includes(c) ? rank.indexOf(c) : rank.length);
-  const db = rows.map(fromRow).sort((a, b) => pos(a.dbCategory) - pos(b.dbCategory));
-  const taken = new Set(db.map((i) => i.slug));
-  return [...db, ...staticItems.filter((i) => !taken.has(i.slug))];
+  return rows.map(fromRow).sort((a, b) => categoryRank(a.category) - categoryRank(b.category));
 }
 
 const label = (k: string) => k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
@@ -130,15 +101,11 @@ export async function getItem(slug: string): Promise<ItemDetail | null> {
   const [r] = await get<(Row & Record<string, unknown>)[]>(
     `select=*,img:images->0->>url&status=eq.live&slug=eq.${slug}&limit=1`,
   );
-  if (!r) {
-    const s = staticItems.find((i) => i.slug === slug);
-    return s
-      ? { ...s, description: null, images: [], condition: [], warrantyMonths: null, partNumber: null, specRows: [] }
-      : null;
-  }
+  if (!r) return null;
   const specRows: [string, string][] = [];
-  const add = (k: string, v: unknown) => v != null && v !== '' && specRows.push([k, String(v)]);
+  const add = (k: string, v: unknown) => v != null && v !== '' && v !== false && specRows.push([k, String(v)]);
   add('Brand', r.brand);
+  add('Model / part no.', r.part_number);
   add('Series', r.series);
   add('Processor', r.cpu_full);
   add('RAM', r.ram_gb && `${r.ram_gb} GB`);
@@ -159,8 +126,7 @@ export async function getItem(slug: string): Promise<ItemDetail | null> {
     description: ((r.description as string) ?? '').replace(/Rapid IT World/g, 'Rapid Corp') || null,
     images,
     condition: Object.entries(r.condition_report ?? {}).map(([k, v]) => [label(k), String(v)]),
-    warrantyMonths: (r.warranty_months as number) ?? null,
-    partNumber: (r.part_number as string) ?? null,
+    warrantyMonths: (r.warranty_months as number) || null,
     specRows,
   };
 }

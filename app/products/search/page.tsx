@@ -4,6 +4,7 @@ import Breadcrumbs from '@/components/Breadcrumbs';
 import ProductCard from '@/components/ProductCard';
 import ProductSearch from '@/components/ProductSearch';
 import { getCatalog } from '@/lib/catalog';
+import { categoryTitle } from '@/lib/sections';
 
 export const metadata: Metadata = { title: 'Search Products', robots: { index: false, follow: true } };
 
@@ -15,7 +16,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const words = q.split(/\s+/).map(norm).filter(Boolean);
   const matches = words.length
     ? (await getCatalog()).filter((p) => {
-        const text = norm(`${p.brand} ${p.title} ${p.specs ?? ''}`);
+        const text = norm(`${p.brand} ${p.title} ${p.specs ?? ''} ${categoryTitle(p.category)}`);
         return words.every((w) => text.includes(w));
       })
     : [];
@@ -46,7 +47,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       </section>
       {matches.length > 0 && (
         <section className="py-12 bg-surface-soft border-t border-surface-line">
-          <ul className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <ul className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {matches.slice(0, LIMIT).map((p) => (
               <ProductCard key={p.slug} p={p} />
             ))}

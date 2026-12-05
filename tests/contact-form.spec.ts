@@ -31,12 +31,11 @@ test.describe('Contact Form & Lead Capture Tests', () => {
     await expect(nameInput).toHaveValue('Playwright Test User');
   });
 
-  test('Ask Price prefills the contact form with the product', async ({ page }) => {
+  test('Ask Price on a service page opens the product quote form', async ({ page }) => {
     await page.goto('/services/firewall-security');
-    await page.getByRole('link', { name: 'Ask price for FortiGate 50G' }).click();
-    await expect(page).toHaveURL(/\/contact\?service=firewall-security/);
-    await expect(page.locator('#message')).toHaveValue(/FortiGate 50G/);
-    await expect(page.locator('#service')).toHaveValue('Firewall & Network Security');
+    await page.getByRole('link', { name: /^Ask price for / }).first().click();
+    await expect(page).toHaveURL(/\/products\/networking\/firewall\/.+#quote$/);
+    await expect(page.locator('#quote-name')).toBeVisible();
   });
 
   test('Product page form sends the product with the lead', async ({ page }) => {
@@ -46,12 +45,12 @@ test.describe('Contact Form & Lead Capture Tests', () => {
       body = route.request().postDataJSON();
       await route.fulfill({ json: { ok: true } });
     });
-    await page.goto('/products/fortigate-60f');
+    await page.goto('/products/networking/network-switch/tp-link-omada-poe-switch-28-port-l2-plus-managed-24-ge-plus-4-sg2428p');
     await page.locator('#quote-name').fill('Test');
     await page.locator('#quote-phone').fill('9999999999');
     await page.getByRole('button', { name: 'Get Price' }).click();
     await expect(page.getByText('Thank you. We will contact you')).toBeVisible();
-    expect(body.message).toContain('FortiGate 60F');
+    expect(body.message).toContain('SG2428P');
   });
 
   test('Product search finds products', async ({ page }) => {
@@ -59,26 +58,42 @@ test.describe('Contact Form & Lead Capture Tests', () => {
     await page.locator('#product-search').fill('fortigate 60f');
     await page.locator('#product-search').press('Enter');
     await expect(page).toHaveURL(/\/products\/search\?q=fortigate/);
-    await expect(page.locator('main a[href="/products/fortigate-60f"]').first()).toBeVisible();
-    await expect(page.locator('main a[href="/products/tp-link-eap225"]')).toHaveCount(0);
+    await page.goto('/products/search');
+    await page.locator('#product-search').fill('sg2428p');
+    await page.locator('#product-search').press('Enter');
+    await expect(page.locator('main a[href$="-sg2428p"]').first()).toBeVisible();
+    await expect(page.getByRole('status')).toContainText('1 products');
   });
 
   test('Catalogue product page shows specs and the quote form', async ({ page }) => {
-    await page.goto('/products/dell-optiplex-3070-sff-i5-9th-gen');
+    await page.goto('/products/computers/desktop/dell-optiplex-3070-sff-i5-9th-gen');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Dell OptiPlex 3070');
-    await expect(page.getByText('Key specifications')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Specifications' })).toBeVisible();
     await expect(page.getByText('Refurbished').first()).toBeVisible();
     await expect(page.locator('#quote-name')).toBeVisible();
   });
 
-  test('Old product links redirect to their category', async ({ page }) => {
+  test('Old product links redirect to the new URLs', async ({ page }) => {
     await page.goto('/products/canon-mf3010');
-    await expect(page).toHaveURL(/\/products\/category\/printer$/);
+    await expect(page).toHaveURL(/\/products\/printers\/printer$/);
+    await page.goto('/products/fortigate-60f');
+    await expect(page).toHaveURL(/\/products\/networking\/firewall$/);
+    await page.goto('/products/dell-optiplex-3070-sff-i5-9th-gen');
+    await expect(page).toHaveURL(/\/products\/computers\/desktop\/dell-optiplex-3070-sff-i5-9th-gen$/);
+  });
+
+  test('Category filters narrow the list', async ({ page }) => {
+    await page.goto('/products/networking/network-switch');
+    await page.locator('#f-brand').selectOption({ index: 1 });
+    await expect(page).toHaveURL(/brand=/);
+    await page.locator('#f-sort').selectOption('price-asc');
+    await expect(page).toHaveURL(/sort=price-asc/);
+    await expect(page.locator('main ul li').first()).toBeVisible();
   });
 
   test('Product form shows an error when the lead is not delivered', async ({ page }) => {
     await page.route('**/api/contact', (route) => route.fulfill({ status: 502, json: { error: 'x' } }));
-    await page.goto('/products/fortigate-60f');
+    await page.goto('/products/networking/network-switch/tp-link-omada-poe-switch-28-port-l2-plus-managed-24-ge-plus-4-sg2428p');
     await page.locator('#quote-name').fill('Test');
     await page.locator('#quote-phone').fill('9999999999');
     await page.getByRole('button', { name: 'Get Price' }).click();
