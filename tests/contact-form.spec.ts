@@ -54,11 +54,26 @@ test.describe('Contact Form & Lead Capture Tests', () => {
     expect(body.message).toContain('FortiGate 60F');
   });
 
-  test('Product search filters the list', async ({ page }) => {
+  test('Product search finds products', async ({ page }) => {
     await page.goto('/products');
     await page.locator('#product-search').fill('fortigate 60f');
-    await expect(page.locator('main a[href="/products/fortigate-60f"]')).toBeVisible();
-    await expect(page.locator('main a[href="/products/canon-mf3010"]')).toHaveCount(0);
+    await page.locator('#product-search').press('Enter');
+    await expect(page).toHaveURL(/\/products\/search\?q=fortigate/);
+    await expect(page.locator('main a[href="/products/fortigate-60f"]').first()).toBeVisible();
+    await expect(page.locator('main a[href="/products/tp-link-eap225"]')).toHaveCount(0);
+  });
+
+  test('Catalogue product page shows specs and the quote form', async ({ page }) => {
+    await page.goto('/products/dell-optiplex-3070-sff-i5-9th-gen');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Dell OptiPlex 3070');
+    await expect(page.getByText('Key specifications')).toBeVisible();
+    await expect(page.getByText('Refurbished').first()).toBeVisible();
+    await expect(page.locator('#quote-name')).toBeVisible();
+  });
+
+  test('Old product links redirect to their category', async ({ page }) => {
+    await page.goto('/products/canon-mf3010');
+    await expect(page).toHaveURL(/\/products\/category\/printer$/);
   });
 
   test('Product form shows an error when the lead is not delivered', async ({ page }) => {

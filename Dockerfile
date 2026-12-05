@@ -20,6 +20,11 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
+# Product catalogue (Supabase). Set both in Coolify as build variables; the build fails without them.
+# Public anon key only, never the service-role key.
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
+
 RUN npm run build
 
 # Stage 3: Production runner
