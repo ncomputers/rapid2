@@ -49,7 +49,7 @@ export default function Page() {
   }
 ]}
       productsTitle={"Firewall Models: Ask for Price"}
-      category={"firewall"}
+      categories={["firewall"]}
       guideTitle={"How to Choose a Firewall"}
       guide={[
   {

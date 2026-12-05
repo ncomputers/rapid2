@@ -4,11 +4,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Menu, X, ArrowRight, ChevronDown, Network, Shield, Wrench, Cloud, Laptop, Cpu, ShieldCheck, Wifi, Fingerprint } from 'lucide-react';
+import { Menu, X, ArrowRight, ChevronDown, Network, Shield, Wrench, Cloud, Laptop, Cpu, ShieldCheck, Wifi, Fingerprint, Search } from 'lucide-react';
+import { SECTIONS } from '@/lib/sections';
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [servicesDropdown, setServicesDropdown] = useState(false);
+  const [productsDropdown, setProductsDropdown] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -201,16 +203,60 @@ export default function Navbar() {
             )}
           </div>
 
-          <Link
-            href="/products"
-            className={`px-1.5 lg:px-3.5 py-2 rounded-md text-xs lg:text-sm font-semibold transition-colors ${
-              pathname === '/products'
-                ? 'text-primary bg-primary-soft'
-                : 'text-ink/80 hover:text-primary hover:bg-surface-soft'
-            }`}
+          {/* Products Dropdown */}
+          <div
+            className="relative"
+            onMouseEnter={() => setProductsDropdown(true)}
+            onMouseLeave={() => setProductsDropdown(false)}
           >
-            Products
-          </Link>
+            <div className="flex items-center">
+              <Link
+                href="/products"
+                className={`px-1.5 lg:px-3.5 py-2 rounded-l-md text-xs lg:text-sm font-semibold transition-colors ${
+                  pathname.startsWith('/products')
+                    ? 'text-primary bg-primary-soft'
+                    : 'text-ink/80 hover:text-primary hover:bg-surface-soft'
+                }`}
+              >
+                Products
+              </Link>
+              <button
+                type="button"
+                onClick={() => setProductsDropdown(true)}
+                aria-expanded={productsDropdown}
+                aria-label="Toggle products menu"
+                className={`p-1 lg:p-2 rounded-r-md transition-colors ${
+                  pathname.startsWith('/products')
+                    ? 'text-primary bg-primary-soft'
+                    : 'text-ink/60 hover:text-primary hover:bg-surface-soft'
+                }`}
+              >
+                <ChevronDown className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            {productsDropdown && (
+              <div className="absolute top-full left-1/2 -translate-x-1/2 w-[min(42rem,90vw)] bg-white rounded-xl shadow-2xl border border-surface-line p-3 mt-1 grid grid-cols-2 gap-1">
+                {SECTIONS.map((sec) => (
+                  <Link
+                    key={sec.id}
+                    href={`/products/${sec.id}`}
+                    onClick={() => setProductsDropdown(false)}
+                    className="p-3 rounded-lg hover:bg-surface-soft transition-colors group"
+                  >
+                    <div className="text-sm font-bold text-ink group-hover:text-primary">{sec.title}</div>
+                    <div className="text-[11px] text-muted line-clamp-1">{sec.blurb}</div>
+                  </Link>
+                ))}
+                <Link
+                  href="/products/search"
+                  onClick={() => setProductsDropdown(false)}
+                  className="col-span-2 mt-1 p-3 rounded-lg bg-primary-soft text-primary text-sm font-bold inline-flex items-center gap-2"
+                >
+                  <Search className="w-4 h-4" /> Search all products
+                </Link>
+              </div>
+            )}
+          </div>
 
           <Link
             href="/about"
@@ -247,7 +293,14 @@ export default function Navbar() {
         </nav>
 
         {/* Desktop CTA Button */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-2">
+          <Link
+            href="/products/search"
+            aria-label="Search products"
+            className="p-2.5 rounded-lg text-ink/70 hover:text-primary hover:bg-surface-soft transition-colors"
+          >
+            <Search className="w-5 h-5" />
+          </Link>
           <Link
             href="/contact"
             className="inline-flex items-center gap-2 px-3 lg:px-4 py-2.5 rounded-lg bg-primary text-white text-xs lg:text-sm whitespace-nowrap font-semibold shadow-md shadow-primary/20 hover:bg-primary-dark transition-all hover:gap-2.5"

@@ -2,9 +2,12 @@
 
 import React, { useState, useEffect } from 'react';
 import { ArrowUp, MessageCircle } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 
 export default function WhatsAppButton() {
   const [showTop, setShowTop] = useState(false);
+  // Product pages have their own mobile action bar.
+  const productPage = /^\/products\/[^/]+\/[^/]+\/[^/]+$/.test(usePathname());
 
   useEffect(() => {
     const handleScroll = () => {
@@ -19,7 +22,7 @@ export default function WhatsAppButton() {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-3">
+    <div className={`fixed bottom-6 right-6 z-40 flex-col items-center gap-3 ${productPage ? 'hidden lg:flex' : 'flex'}`}>
       {/* Scroll to Top */}
       {showTop && (
         <button

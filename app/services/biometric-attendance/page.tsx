@@ -48,7 +48,7 @@ export default function Page() {
   }
 ]}
       productsTitle={"Attendance & Access Devices: Ask for Price"}
-      category={"biometric"}
+      categories={["biometric"]}
       guideTitle={"How to Choose a Device"}
       guide={[
   {
